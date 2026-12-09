@@ -1,0 +1,73 @@
+name: iOS runtime bring-up
+on:
+  push:
+    branches: [main, 'ios/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  input:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify concurrent input, multi-source release and VPAD mapping
+        run: |
+          mkdir -p build
+          clang++ -std=c++20 -Wall -Wextra -Werror -pthread -Iios/src ios/src/InputState.cpp ios/tests/input_test.cpp -o build/input-test
+          build/input-test
+      - name: Verify BC1-5 decoding, signed formats and buffer bounds
+        run: |
+          clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -Iios/src ios/src/BCDecode.cpp ios/tests/bc_decode_test.cpp -o build/bc-test
+          build/bc-test
+  compile:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [iphoneos, iphonesimulator]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned runtime and NFS patch
+        run: python3 ios/prepare.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: build/ios
+          key: runtime-v1-${{ matrix.sdk }}-${{ github.sha }}
+          restore-keys: runtime-v1-${{ matrix.sdk }}-
+      - name: Configure native iOS runtime
+        run: |
+          cmake -S ios -B build/ios -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=${{ matrix.sdk }} \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=18.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+      - name: Compile runtime and touch frontend
+        run: cmake --build build/ios --config Release --target NFSMWURuntime nfs_frontend --parallel 3
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: build/ios
+          key: runtime-v1-${{ matrix.sdk }}-${{ github.sha }}
+      - name: Record build scope
+        if: always()
+        run: |
+          echo 'Runtime and touch frontend compilation only. No game code was supplied; no game launch is claimed.' >> "$GITHUB_STEP_SUMMARY"
+  host-tools:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pinned runtime
+        run: python3 ios/prepare.py
+      - name: Build the real RPX recompiler and WUA extraction tool
+        run: |
+          cmake -S ios -B build/host -DNFS_HOST_TOOLS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/host --parallel 3
+          ctest --test-dir build/host --output-on-failure
