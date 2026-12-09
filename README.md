@@ -27,6 +27,8 @@ To compile the full game app, a private build environment must be supplied with 
 074e1eef1bc4b3f064a249a2918daa6ea120c43e41aa7b0a3f52620c650dc785
 ```
 
+For a Windows workflow with no Mac: use a **private** copy of this repository, set the Actions secret `GAME_SOURCE_URL` to a private HTTPS download URL for your own `.wua`, and run **Private game build from your own dump**. The job refuses to run in a public repository. It builds an unsigned app and retains its private artifact for one day. This path is implemented but cannot be validated until a real game dump is supplied. Signing and device testing remain required.
+
 On a macOS build host with Xcode, CMake and Python 3:
 
 ```sh

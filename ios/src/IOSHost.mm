@@ -42,7 +42,7 @@ void wait_until_active() {
 namespace cafe::host {
 bool open_window(const char*) {
     display::Active a;
-    a.scale = 0.5f; a.fps = 60; // NFS's original 30 Hz simulation, no frame interpolation
+    a.scale = 0.5f; a.fps = 30; // NFS's original 30 Hz simulation, no frame interpolation
     display::set_active(a);
     return g_layer != nil;
 }

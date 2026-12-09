@@ -1,0 +1,34 @@
+name: Private game build from your own dump
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    # The game program is private input, never a public Actions artifact.
+    if: github.event.repository.private == true
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download private game input
+        env:
+          GAME_SOURCE_URL: ${{ secrets.GAME_SOURCE_URL }}
+        run: |
+          test -n "$GAME_SOURCE_URL" || { echo 'Set GAME_SOURCE_URL to a private HTTPS URL for your own .wua.' >&2; exit 2; }
+          mkdir -p game_wiiu
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' "$GAME_SOURCE_URL" -o game_wiiu/input.wua
+      - name: Build real iOS app with translated game code
+        run: bash ios/build-game.sh "$GITHUB_WORKSPACE/game_wiiu/input.wua"
+      - name: Package unsigned app
+        run: |
+          mkdir -p build/package/Payload
+          cp -R build/game/Release-iphoneos/NFSMW12iOS.app build/package/Payload/
+          cd build/package
+          ditto -c -k --keepParent Payload NFSMW12iOS-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: private-unsigned-ios-app
+          path: build/package/NFSMW12iOS-unsigned.ipa
+          retention-days: 1
+          if-no-files-found: error

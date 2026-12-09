@@ -33,9 +33,10 @@ int run_game(const char* path, const char* documents) {
     setenv("CAFE_RPX", "Hawaii.rpx", 1);
     setenv("TTT2_GPU", "metal", 1);
     setenv("TTT2_SCALE", "0.5", 1);
-    setenv("TTT2_FPS", "60", 1);
+    setenv("TTT2_FPS", "30", 1);
     setenv("NFS_ANALOG_TRIGGERS", "1", 1);
     setenv("NFS_GUEST_LOCK", "1", 1);
+    setenv("NFS_LOCK_SPLIT", "one", 1);
     setenv("NFS_SURROUND", "0", 1);
     install_fault_handler();
     vfs::open_game(path);
@@ -61,7 +62,7 @@ int run_game(const char* path, const char* documents) {
     const uint32_t name = system_alloc(16);
     std::memcpy(guest_pointer(name), "Hawaii.rpx", 11);
     const uint32_t argv = system_alloc(8);
-    auto* args = static_cast<uint32_t*>(guest_pointer(argv));
+    auto* args = reinterpret_cast<uint32_t*>(guest_pointer(argv));
     args[0] = __builtin_bswap32(name); args[1] = 0;
     std::fprintf(stderr, "iOS boot: entering Hawaii.rpx at %08X; %zu/%zu entries compiled\n",
         image.entry_point, cafe_program_info.compiled_entries, cafe_program_info.total_entries);
