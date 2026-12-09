@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 WIIU = ROOT / "tools/wiiu"
@@ -34,7 +35,7 @@ def main():
     check = subprocess.run(["git", "-C", str(runtime), "apply", "--reverse", "--check", str(patch)], capture_output=True)
     if check.returncode:
         run("git", "-C", runtime, "apply", "--ignore-whitespace", patch)
-    run("python3" if __import__("os").name != "nt" else "python", runtime / "tools/setup_deps.py")
+    run(sys.executable, runtime / "tools/setup_deps.py")
     checkout("https://github.com/oneam/h264bsd.git", (WIIU / "h264bsd_commit.txt").read_text().strip(), WIIU / "h264bsd")
     # Derived copies live only under the ignored dependency tree. Never rewrite the upstream patch.
     destination = runtime / "ios-derived"
@@ -59,8 +60,8 @@ def main():
     ])
     adapt("runtime/src/gpu/command_processor.cpp", [
         ('#include "gpu/backend.h"', '#include "gpu/backend.h"\n#include "IOSHost.h"'),
-        ('void command_processor_main() {', 'void command_processor_main() {'),
         ('        Submission s;', '        nfs::ios::wait_until_active();\n        Submission s;'),
+        ('        batch_ts.clear();', '        nfs::ios::wait_until_active();\n        batch_ts.clear();'),
         ('#ifdef __APPLE__\n        if (host::window_open()', '#if NFS_IOS\n        g_backend = make_metal_backend();\n#elif defined(__APPLE__)\n        if (host::window_open()'),
         ('        if (host::window_open() && !(choice', '#if !NFS_IOS\n        if (host::window_open() && !(choice'),
         ('        else g_backend = make_null_backend();', '        else g_backend = make_null_backend();\n#endif'),

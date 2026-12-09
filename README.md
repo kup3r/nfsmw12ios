@@ -51,3 +51,5 @@ macOS frame generation, desktop windows, HDMI AC-3 output and desktop launcher p
 - h264bsd, ZArchive and AMD addrlib are pinned source dependencies. SDL3, shaderc and SPIRV-Cross are built from source for the target SDK; host Homebrew libraries are not linked into the iOS app.
 
 Original license notices remain in LICENSE and LICENSES. The macOS setup remains under `mac/` for reference. Game files and generated C++ are excluded by `.gitignore`.
+
+The original macOS instructions from the supplied folder are preserved in `docs/UPSTREAM.md`.
