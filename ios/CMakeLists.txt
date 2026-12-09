@@ -51,6 +51,12 @@ endif()
 enable_language(OBJCXX)
 set(CMAKE_OBJCXX_STANDARD 20)
 set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+if(POLICY CMP0157)
+    cmake_policy(SET CMP0157 NEW)
+endif()
+if(POLICY CMP0195)
+    cmake_policy(SET CMP0195 NEW)
+endif()
 if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
     # Ninja does not infer Swift's iOS triple from the SDK/ARCHS as Xcode does.
     set(_swift_triple "arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}")
@@ -136,9 +142,13 @@ target_link_libraries(nfs_runtime PUBLIC cafe_rpx nfs_zarchive amd_addrlib nfs_h
 # This target validates compilation of the actual runtime with no invented game tables.
 add_library(NFSMWURuntime STATIC $<TARGET_OBJECTS:nfs_runtime>)
 target_link_libraries(NFSMWURuntime PUBLIC nfs_runtime)
-add_library(nfs_frontend OBJECT src/App.swift src/GameView.swift src/TouchControls.swift src/GameBridge.mm)
-target_link_libraries(nfs_frontend PRIVATE nfs_runtime)
-target_compile_options(nfs_frontend PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>)
+add_library(nfs_bridge OBJECT src/GameBridge.mm)
+target_link_libraries(nfs_bridge PRIVATE nfs_runtime)
+target_compile_options(nfs_bridge PRIVATE -fobjc-arc)
+# Keep Swift and Objective-C++ in separate targets: CMake/Ninja's mixed-language
+# object libraries omit Swift output rules. A Swift archive also links correctly in Xcode.
+add_library(nfs_frontend STATIC src/App.swift src/GameView.swift src/TouchControls.swift)
+add_dependencies(nfs_frontend nfs_bridge)
 set_target_properties(nfs_frontend PROPERTIES
     XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/GameBridge.h"
     XCODE_ATTRIBUTE_SWIFT_VERSION 5.0)
@@ -155,9 +165,9 @@ if(NFS_GENERATED_DIR)
     add_library(nfs_game OBJECT ${CAFE_GENERATED_SOURCES})
     target_include_directories(nfs_game PRIVATE "${RT}/runtime/include")
     target_compile_options(nfs_game PRIVATE -O2 -fno-exceptions -Wno-unused-label)
-    add_executable(NFSMW12iOS MACOSX_BUNDLE $<TARGET_OBJECTS:nfs_frontend>)
+    add_executable(NFSMW12iOS MACOSX_BUNDLE $<TARGET_OBJECTS:nfs_bridge>)
     set_target_properties(NFSMW12iOS PROPERTIES LINKER_LANGUAGE Swift)
-    target_link_libraries(NFSMW12iOS PRIVATE nfs_runtime nfs_game)
+    target_link_libraries(NFSMW12iOS PRIVATE nfs_frontend nfs_runtime nfs_game)
     set_target_properties(NFSMW12iOS PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist"
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.kup3r.nfsmw12ios"
         XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/GameBridge.h"
