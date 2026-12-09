@@ -26,7 +26,7 @@ final class TouchControlsView: UIView {
         let radius = unit * 1.1
         let lx = inset.left + radius + 22, ly = h - inset.bottom - radius - 18
         regions = [.leftStick: CGRect(x: lx - radius, y: ly - radius, width: radius * 2, height: radius * 2),
-                   .rightStick: CGRect(x: w - inset.right - radius * 2 - 18, y: h * 0.35 - radius, width: radius * 2, height: radius * 2)]
+                   .rightStick: CGRect(x: w * 0.60 - radius, y: h * 0.45 - radius, width: radius * 2, height: radius * 2)]
         func place(_ c: Control, _ x: CGFloat, _ y: CGFloat, _ wide: CGFloat = 1) {
             regions[c] = CGRect(x: x, y: y, width: unit * wide, height: unit)
         }

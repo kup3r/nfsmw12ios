@@ -7,7 +7,7 @@ jobs:
   build:
     # The game program is private input, never a public Actions artifact.
     if: github.event.repository.private == true
-    runs-on: macos-15
+    runs-on: macos-26-intel
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
