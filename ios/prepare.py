@@ -48,6 +48,9 @@ def main():
             content = content.replace(old, new)
         (destination / Path(relative).name).write_text(content, encoding="utf-8")
     adapt("runtime/src/gpu/metal/renderer.mm", [
+        ('#import <QuartzCore/CAMetalLayer.h>', '#import <QuartzCore/CAMetalLayer.h>\n#include "BCMetal.h"'),
+        ('MTLPixelFormat metal_format(VkFormat f) {',
+         'MTLPixelFormat metal_format(VkFormat f) {\n    if (const auto decoded = ios_bc_metal_format(f); decoded != MTLPixelFormatInvalid) return decoded;'),
         ('#if __has_include(<MetalFX/MTLFXFrameInterpolator.h>)', '#if !NFS_IOS && __has_include(<MetalFX/MTLFXFrameInterpolator.h>)'),
         ('spvc_compiler_options_set_uint(opts, SPVC_COMPILER_OPTION_MSL_VERSION,',
          'spvc_compiler_options_set_bool(opts, SPVC_COMPILER_OPTION_MSL_IOS_FRAMEBUFFER_FETCH_SUBPASS, SPVC_FALSE);\n'
@@ -57,6 +60,33 @@ def main():
         ('        layer_.displaySyncEnabled = sync && !std::getenv("NFS_METAL_NO_VSYNC");',
          '        // iOS presentation is synchronized by Core Animation.\n#if !NFS_IOS\n        layer_.displaySyncEnabled = sync && !std::getenv("NFS_METAL_NO_VSYNC");'),
         ('layer_.displaySyncEnabled ? "on" : "off");', 'layer_.displaySyncEnabled ? "on" : "off");\n#endif'),
+        ('            const size_t row = size_t{ew} * f.bytes, image = row * eh;\n'
+         '            id<MTLBuffer> buffer = nil;\n'
+         '            size_t offset = 0;\n'
+         '            uint8_t* staging = upload(image * slices, 256, buffer, offset);\n'
+         '            detile(tl, ew, eh, 0, slices, staging);',
+         '            size_t row = size_t{ew} * f.bytes, image = row * eh;\n'
+         '            id<MTLBuffer> buffer = nil;\n'
+         '            size_t offset = 0;\n'
+         '            uint8_t* staging = nullptr;\n'
+         '            if (f.compressed && ios_software_bc()) {\n'
+         '                const size_t encoded_image = image;\n'
+         '                std::vector<uint8_t> encoded(encoded_image * slices);\n'
+         '                detile(tl, ew, eh, 0, slices, encoded.data());\n'
+         '                const auto bc = ios_bc_format(f.format);\n'
+         '                row = (size_t{width} * nfs::ios::bc_channels(bc) + 255) & ~size_t{255};\n'
+         '                image = row * height;\n'
+         '                staging = upload(image * slices, 256, buffer, offset);\n'
+         '                std::memset(staging, 0, image * slices);\n'
+         '                for (uint32_t z = 0; z < slices; ++z) {\n'
+         '                    if (!nfs::ios::decode_bc(bc, std::span<const uint8_t>(encoded.data() + z * encoded_image, encoded_image),\n'
+         '                            width, height, std::span<uint8_t>(staging + z * image, image), row))\n'
+         '                        fatal("iOS BC texture decode failed for fmt %u, %ux%u", r.format, width, height);\n'
+         '                }\n'
+         '            } else {\n'
+         '                staging = upload(image * slices, 256, buffer, offset);\n'
+         '                detile(tl, ew, eh, 0, slices, staging);\n'
+         '            }'),
     ])
     adapt("runtime/src/gpu/command_processor.cpp", [
         ('#include "gpu/backend.h"', '#include "gpu/backend.h"\n#include "IOSHost.h"'),
@@ -69,6 +99,16 @@ def main():
     adapt("runtime/src/gpu/vulkan/formats.cpp", [
         ('    VkFormatProperties p;', '#if NFS_IOS\n    return false; // Metal uses the portable fallback formats, no Vulkan device exists.\n#else\n    VkFormatProperties p;'),
         ('    return (p.optimalTilingFeatures & features) == features;', '    return (p.optimalTilingFeatures & features) == features;\n#endif'),
+    ])
+    adapt("runtime/src/host/display_settings.cpp", [
+        ('#include <charconv>', '#include <charconv>\n#include <locale>\n#include <sstream>'),
+        ('    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);\n'
+         '    if (text.empty() || error != std::errc{} || end != text.data() + text.size()) return std::nullopt;',
+         '    // Floating-point from_chars is only available starting with iOS 26.\n'
+         '    std::istringstream parser{std::string(text)};\n'
+         '    parser.imbue(std::locale::classic());\n'
+         '    parser >> std::noskipws >> value;\n'
+         '    if (text.empty() || text.front() == \'+\' || parser.fail() || parser.peek() != std::char_traits<char>::eof()) return std::nullopt;'),
     ])
     info = {"runtime": revision, "nfs_patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest()}
     (destination / "source-info.json").write_text(json.dumps(info, indent=2))

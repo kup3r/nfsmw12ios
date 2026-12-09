@@ -67,9 +67,9 @@ BOOL failure(NSError** error, NSInteger code, NSString* text) {
         return failure(error, 3, @"Select the game folder containing code/Hawaii.rpx and content, or your .wua.");
     }
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-    if (!device || !device.supportsBCTextureCompression) {
+    if (!device || ![device supportsFamily:MTLGPUFamilyApple7]) {
         if (scoped) [game_source stopAccessingSecurityScopedResource];
-        return failure(error, 4, @"This runtime currently requires native BC texture compression. This device does not support it.");
+        return failure(error, 4, @"This experimental runtime currently requires an Apple7 or newer GPU (A14/M1 or newer).");
     }
     [NSFileManager.defaultManager createDirectoryAtURL:documents withIntermediateDirectories:YES attributes:nil error:nil];
     NSURL* logs = [documents URLByAppendingPathComponent:@"Logs" isDirectory:YES];
@@ -81,6 +81,7 @@ BOOL failure(NSError** error, NSInteger code, NSString* text) {
     }
     setvbuf(stderr, nullptr, _IONBF, 0);
     std::fprintf(stderr, "NFSMW12iOS: real runtime boot; compiled RPX SHA256=%s\n", cafe_program_info.rpx_sha256);
+    std::fprintf(stderr, "NFSMW12iOS: BC textures: %s\n", device.supportsBCTextureCompression ? "hardware" : "software decode (A15/iPhone 13 path)");
     nfs::ios::attach_layer((__bridge void*)layer, layer.drawableSize.width, layer.drawableSize.height,
         UIScreen.mainScreen.maximumFramesPerSecond);
     [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback error:nil];

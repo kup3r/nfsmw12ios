@@ -40,7 +40,9 @@ The script builds the host tools, extracts the RPX, rejects unsupported versions
 
 ## Device requirements and unresolved work
 
-The current Metal backend uses GPU buffer addresses, MSL 3.1 and BC compressed textures. Startup checks native BC support and rejects devices lacking it; there is no BC software fallback yet. A 4 GiB guest address reservation requires extended virtual addressing; physical memory use depends on the game. iOS signing and memory limits must be verified on the target device.
+The target device is **iPhone 13 (A15), iOS 26.3**. The Metal backend uses GPU buffer addresses and MSL 3.1; startup currently requires an Apple7 or newer GPU. On devices without hardware BC compression, BC1-5 textures are decoded in software after GX2 detiling, for every mip and array/cube/volume slice. BC4/5 signed formats and sRGB sampling are preserved. This path uses more memory than hardware compression and must be checked with the real game on the iPhone 13. `NFS_FORCE_SOFTWARE_BC=1` forces that path on BC-capable development devices.
+
+A 4 GiB guest address reservation requires extended virtual addressing; physical memory use depends on the game. iOS signing and memory limits must be verified on the target device.
 
 macOS frame generation, desktop windows, HDMI AC-3 output and desktop launcher process spawning are excluded from this iOS target. The default requests the game's original timing and 0.5 rendering scale. Metrics remain unavailable until real telemetry is integrated. Suspension gates the GPU command queue and clears input; full interruption/recovery and session teardown still need device validation. A returned boot call means only that startup was scheduled, not that a frame appeared.
 

@@ -43,6 +43,10 @@ if(NFS_HOST_TOOLS)
     endif()
     add_executable(wua_extract "${RT}/tools/wua_extract.cpp")
     target_link_libraries(wua_extract PRIVATE nfs_zarchive)
+    enable_testing()
+    add_executable(ios_display_settings_test "${RT}/ios-derived/display_settings.cpp" "${RT}/tests/display_settings_test.cpp")
+    target_include_directories(ios_display_settings_test PRIVATE "${RT}/runtime/src")
+    add_test(NAME display_settings COMMAND ios_display_settings_test "${CMAKE_BINARY_DIR}/display-settings-scratch")
     return()
 endif()
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
@@ -124,9 +128,9 @@ add_library(nfs_runtime OBJECT
     "${RT}/runtime/src/gpu/replacements.cpp" "${RT}/runtime/src/gpu/shader_dump.cpp"
     "${RT}/runtime/src/gpu/tiling.cpp" "${RT}/runtime/src/gpu/vulkan/png.cpp"
     "${RT}/runtime/src/title/archive.cpp" "${RT}/runtime/src/title/image.cpp"
-    "${RT}/runtime/src/host/audio.cpp" "${RT}/runtime/src/host/display_settings.cpp"
+    "${RT}/runtime/src/host/audio.cpp" "${RT}/ios-derived/display_settings.cpp"
     "${RT}/runtime/src/host/game_settings.cpp" "${RT}/runtime/src/host/keymap.cpp"
-    src/IOSHost.mm src/InputState.cpp src/RuntimeBoot.cpp src/MetalFormats.cpp)
+    src/IOSHost.mm src/InputState.cpp src/RuntimeBoot.cpp src/MetalFormats.cpp src/BCDecode.cpp)
 target_include_directories(nfs_runtime PUBLIC "${RT}/runtime/include" PRIVATE "${RT}/runtime/src" src
     "${spirv_cross_SOURCE_DIR}/..")
 # renderer.mm includes <spirv_cross/spirv_cross_c.h>; preserve the upstream include spelling.

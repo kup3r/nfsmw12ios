@@ -19,6 +19,10 @@ jobs:
           mkdir -p build
           clang++ -std=c++20 -Wall -Wextra -Werror -pthread -Iios/src ios/src/InputState.cpp ios/tests/input_test.cpp -o build/input-test
           build/input-test
+      - name: Verify BC1-5 decoding, signed formats and buffer bounds
+        run: |
+          clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -Iios/src ios/src/BCDecode.cpp ios/tests/bc_decode_test.cpp -o build/bc-test
+          build/bc-test
   compile:
     runs-on: macos-26-intel
     timeout-minutes: 90
@@ -63,3 +67,4 @@ jobs:
         run: |
           cmake -S ios -B build/host -DNFS_HOST_TOOLS=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build build/host --parallel 3
+          ctest --test-dir build/host --output-on-failure
