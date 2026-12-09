@@ -134,6 +134,9 @@ target_compile_options(nfs_frontend PRIVATE $<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-
 set_target_properties(nfs_frontend PROPERTIES
     XCODE_ATTRIBUTE_SWIFT_OBJC_BRIDGING_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/src/GameBridge.h"
     XCODE_ATTRIBUTE_SWIFT_VERSION 5.0)
+if(NOT CMAKE_GENERATOR STREQUAL "Xcode")
+    target_compile_options(nfs_frontend PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:-import-objc-header;${CMAKE_CURRENT_SOURCE_DIR}/src/GameBridge.h>")
+endif()
 
 set(NFS_GENERATED_DIR "" CACHE PATH "Private cafe-recomp output for your Hawaii.rpx")
 if(NFS_GENERATED_DIR)
