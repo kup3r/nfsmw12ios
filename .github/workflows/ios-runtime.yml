@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   input:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +25,7 @@ jobs:
           clang++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -Iios/src ios/src/BCDecode.cpp ios/tests/bc_decode_test.cpp -o build/bc-test
           build/bc-test
   compile:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-26-intel
     timeout-minutes: 90
     strategy:
@@ -57,6 +59,7 @@ jobs:
         run: |
           echo 'Runtime and touch frontend compilation only. No game code was supplied; no game launch is claimed.' >> "$GITHUB_STEP_SUMMARY"
   host-tools:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
