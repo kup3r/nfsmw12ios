@@ -1,6 +1,7 @@
 #pragma once
 #include "BCDecode.h"
 #include <cstdlib>
+#include <TargetConditionals.h>
 #include <vulkan/vulkan.h>
 #import <Metal/Metal.h>
 namespace cafe::gpu::mtl {

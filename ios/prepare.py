@@ -60,6 +60,20 @@ def main():
         ('        layer_.displaySyncEnabled = sync && !std::getenv("NFS_METAL_NO_VSYNC");',
          '        // iOS presentation is synchronized by Core Animation.\n#if !NFS_IOS\n        layer_.displaySyncEnabled = sync && !std::getenv("NFS_METAL_NO_VSYNC");'),
         ('layer_.displaySyncEnabled ? "on" : "off");', 'layer_.displaySyncEnabled ? "on" : "off");\n#endif'),
+        ('    void queue_drawable(id<CAMetalDrawable> drawable, double interval, double hz, bool generated) {',
+         '    void queue_drawable(id<CAMetalDrawable> drawable, double interval, double hz, bool generated) {\n'
+         '#if TARGET_OS_SIMULATOR\n        // Simulator SDK omits timed presentation and presented-frame callbacks.\n'
+         '        [cmd() presentDrawable:drawable];\n#else'),
+        ('        [cmd() presentDrawable:drawable afterMinimumDuration:std::max(0.0, minimum)];',
+         '        [cmd() presentDrawable:drawable afterMinimumDuration:std::max(0.0, minimum)];\n#endif'),
+        ('                        [d addPresentedHandler:^(id<MTLDrawable> x) {',
+         '#if !TARGET_OS_SIMULATOR\n                        [d addPresentedHandler:^(id<MTLDrawable> x) {'),
+        ('                                counts->presented(x.presentedTime);\n'
+         '                            }\n'
+         '                        }];',
+         '                                counts->presented(x.presentedTime);\n'
+         '                            }\n'
+         '                        }];\n#endif'),
         ('            const size_t row = size_t{ew} * f.bytes, image = row * eh;\n'
          '            id<MTLBuffer> buffer = nil;\n'
          '            size_t offset = 0;\n'
