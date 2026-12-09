@@ -26,3 +26,13 @@ if __name__ == "__main__":
         checkout(url, revision, root / "third_party" / name)
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(fetch, DEPENDENCIES))
+    # shaderc v2024.4 passes a generator expression to a configure-time bool.
+    # That incorrectly enables glslang install exports despite SKIP_INSTALL=ON.
+    cmake = root / "third_party/CMakeLists.txt"
+    content = cmake.read_text()
+    old = "set(GLSLANG_ENABLE_INSTALL $<NOT:${SKIP_GLSLANG_INSTALL}>)"
+    new = "set(GLSLANG_ENABLE_INSTALL OFF) # iOS embeds static libraries, no SDK install exports"
+    if old in content:
+        cmake.write_text(content.replace(old, new))
+    elif new not in content:
+        raise SystemExit("shaderc install adaptation no longer matches its pinned sources")
